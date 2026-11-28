@@ -65,6 +65,7 @@ wandb/
 # 6. Rust / ZK Development
 target/
 zk/target/
+zk/data/
 *.profraw
 *.profdata
 

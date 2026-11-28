@@ -1,0 +1,13 @@
+[package]
+name = "zk-tests"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+risc0-zkvm = { workspace = true, default-features = false, features = ["prove", "std"] }
+methods = { path = "../methods" }
+zk-core = { path = "../core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
+bincode = { workspace = true }

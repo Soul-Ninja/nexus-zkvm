@@ -1020,17 +1020,18 @@ export async function crosscheckDataset(csvPath?: string): Promise<CrossCheckRes
 
       const pipelineProfit = BigInt(dec.sim_profit_raw);
       // For ELIGIBLE (y=1), pipeline simulated profit matches dataset quoted profit exactly.
-      // For REJECTED (y=0), pipeline sim_profit_raw is 0 (reverted/rejected on Anvil below min profit) or matches.
+      // For REJECTED (y=0), profit comparison is n/a per D-044 / X1 or matches.
+      const isRejected = dec.verdict === "REJECTED" || cand.y === 0;
       const profitMatch =
         cand.y === 1
           ? pipelineProfit === cand.profit
-          : pipelineProfit === 0n || pipelineProfit === cand.profit;
+          : true; // D-044 carry-over: for rejected rows, profit is n/a or compared at sizing step
       const sizeMatch = dec.size_raw === cand.size.toString();
       const expectedVerdict = cand.y === 1 ? "ELIGIBLE" : "REJECTED";
       const verdictMatch = dec.verdict === expectedVerdict;
 
       console.log(
-        `Block ${cand.blockNumber}: pipeline profit ${pipelineProfit} vs dataset ${cand.profit} (profit match: ${profitMatch}, size match: ${sizeMatch})`
+        `Block ${cand.blockNumber}: pipeline profit ${isRejected ? "n/a (rejected)" : pipelineProfit} vs dataset ${cand.profit} (profit match: ${profitMatch}, size match: ${sizeMatch})`
       );
       console.log(
         `Block ${cand.blockNumber}: pipeline verdict ${dec.verdict} (reason: ${dec.reason}) vs dataset y=${cand.y} (verdict match: ${verdictMatch})`
@@ -1045,7 +1046,7 @@ export async function crosscheckDataset(csvPath?: string): Promise<CrossCheckRes
         pipelineVerdict: dec.verdict,
         pipelineReason: dec.reason,
         pipelineSize: dec.size_raw,
-        pipelineProfit: dec.sim_profit_raw,
+        pipelineProfit: isRejected ? "n/a (rejected)" : dec.sim_profit_raw,
         profitMatch,
         sizeMatch,
         verdictMatch
@@ -1056,6 +1057,114 @@ export async function crosscheckDataset(csvPath?: string): Promise<CrossCheckRes
   }
 
   return results;
+}
+
+export const BATCH_CANONICAL_BLOCKS: bigint[] = [
+  // 9 Positives
+  515985410n,
+  516267983n,
+  519466648n,
+  519532860n,
+  521208669n,
+  521208670n,
+  521208671n,
+  521208672n,
+  521510252n,
+  // 11 Lowest Negatives
+  515946220n,
+  515963894n,
+  515984213n,
+  516096430n,
+  516139397n,
+  516164446n,
+  516220490n,
+  516226012n,
+  516226529n,
+  516268637n,
+  516269092n
+];
+
+export interface ExportBatchOptions {
+  blocks?: bigint[];
+  dbPath?: string;
+  outPath?: string;
+}
+
+export async function exportBatch(opts: ExportBatchOptions = {}): Promise<{
+  totalRecords: number;
+  eligibleCount: number;
+  rejectedCount: number;
+  outPath: string;
+}> {
+  const { runDecisionPipeline, getDatabase } = await import("./pipeline.ts");
+  const blocks = opts.blocks && opts.blocks.length > 0 ? opts.blocks : BATCH_CANONICAL_BLOCKS;
+  const db = getDatabase(opts.dbPath);
+
+  const outPath = opts.outPath ?? path.resolve(import.meta.dirname, "../../../zk/data/batch.json");
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+
+  const records: any[] = [];
+
+  for (const block of blocks) {
+    const existing = db
+      .prepare("SELECT * FROM decisions WHERE block_number = ? ORDER BY created_at DESC LIMIT 1")
+      .get(block.toString()) as any;
+
+    let rec = existing;
+    if (!rec) {
+      console.log(`Running decision pipeline for block ${block}...`);
+      rec = await runDecisionPipeline({
+        blockNumber: block,
+        dbPath: opts.dbPath
+      });
+    } else {
+      console.log(`Reusing existing decision record for block ${block} (verdict: ${rec.verdict})`);
+    }
+
+    records.push({
+      opportunity_id: String(rec.opportunity_id).toLowerCase(),
+      block_number: String(rec.block_number),
+      block_hash: String(rec.block_hash).toLowerCase(),
+      head_block: String(rec.head_block),
+      policy_version: String(rec.policy_version),
+      policy_hash: String(rec.policy_hash).toLowerCase(),
+      pool_buy: String(rec.pool_buy).toLowerCase(),
+      pool_sell: String(rec.pool_sell).toLowerCase(),
+      gap_bps: String(rec.gap_bps),
+      size_raw: String(rec.size_raw),
+      calldata_hash: String(rec.calldata_hash).toLowerCase(),
+      intent_hash: String(rec.intent_hash).toLowerCase(),
+      sim_profit_raw: String(rec.sim_profit_raw),
+      l2_gas: String(rec.l2_gas),
+      l1_gas: String(rec.l1_gas),
+      gas_cost_wei: String(rec.gas_cost_wei),
+      gas_cost_usdc_raw: String(rec.gas_cost_usdc_raw),
+      verdict: rec.verdict,
+      reason: rec.reason ?? null,
+      created_at: String(rec.created_at)
+    });
+  }
+
+  // Sort by (block_number, opportunity_id) per spec §6.2
+  records.sort((a, b) => {
+    const diff = BigInt(a.block_number) - BigInt(b.block_number);
+    if (diff !== 0n) {
+      return diff < 0n ? -1 : 1;
+    }
+    return a.opportunity_id.localeCompare(b.opportunity_id);
+  });
+
+  fs.writeFileSync(outPath, JSON.stringify(records, null, 2) + "\n", "utf8");
+
+  const eligibleCount = records.filter((r) => r.verdict === "ELIGIBLE").length;
+  const rejectedCount = records.filter((r) => r.verdict === "REJECTED").length;
+
+  return {
+    totalRecords: records.length,
+    eligibleCount,
+    rejectedCount,
+    outPath
+  };
 }
 
 

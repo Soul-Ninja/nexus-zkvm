@@ -12,6 +12,8 @@ function parseArgs(args: string[]): {
   to?: bigint;
   chunkSize?: bigint;
   csv?: string;
+  blocks?: bigint[];
+  out?: string;
 } {
   const command = args[0] || "help";
   let subcommand: string | undefined;
@@ -23,9 +25,11 @@ function parseArgs(args: string[]): {
   let to: bigint | undefined;
   let chunkSize: bigint | undefined;
   let csv: string | undefined;
+  let blocks: bigint[] | undefined;
+  let out: string | undefined;
 
   let startIdx = 1;
-  if (command === "dataset" && args.length > 1) {
+  if ((command === "dataset" || command === "zk") && args.length > 1) {
     subcommand = args[1];
     startIdx = 2;
   }
@@ -47,14 +51,23 @@ function parseArgs(args: string[]): {
       chunkSize = BigInt(args[++i]);
     } else if (args[i] === "--csv" && i + 1 < args.length) {
       csv = args[++i];
+    } else if (args[i] === "--blocks" && i + 1 < args.length) {
+      const raw = args[++i];
+      blocks = raw
+        .split(/[\s,]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0)
+        .map((s) => BigInt(s));
+    } else if (args[i] === "--out" && i + 1 < args.length) {
+      out = args[++i];
     }
   }
 
-  return { command, subcommand, block, head, policy, db, from, to, chunkSize, csv };
+  return { command, subcommand, block, head, policy, db, from, to, chunkSize, csv, blocks, out };
 }
 
 async function main() {
-  const { command, subcommand, block, head, policy, db, from, to, chunkSize, csv } = parseArgs(process.argv.slice(2));
+  const { command, subcommand, block, head, policy, db, from, to, chunkSize, csv, blocks, out } = parseArgs(process.argv.slice(2));
 
   if (command === "decide") {
     if (block === undefined) {
@@ -131,9 +144,26 @@ async function main() {
       console.error("Unknown dataset subcommand. Usage: dataset <build|crosscheck>");
       process.exit(1);
     }
+  } else if (command === "zk") {
+    const { exportBatch } = await import("./dataset.ts");
+    if (subcommand === "export-batch") {
+      const res = await exportBatch({
+        blocks,
+        dbPath: db,
+        outPath: out
+      });
+      console.log("=== ZK Batch Export Complete ===");
+      console.log(`Total Records: ${res.totalRecords}`);
+      console.log(`ELIGIBLE: ${res.eligibleCount} | REJECTED: ${res.rejectedCount}`);
+      console.log(`Output: ${res.outPath}`);
+    } else {
+      console.error("Unknown zk subcommand. Usage: zk export-batch [--blocks <list>]");
+      process.exit(1);
+    }
   } else {
-    console.log("Usage: node src/cli.ts <decide|show|dataset build|dataset crosscheck>");
+    console.log("Usage: node src/cli.ts <decide|show|dataset build|dataset crosscheck|zk export-batch>");
   }
+  process.exit(0);
 }
 
 main().catch((err) => {

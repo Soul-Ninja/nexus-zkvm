@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = [
+    "core",
+    "methods",
+    "host",
+    "tests",
+]
+exclude = [
+    "methods/trivial",
+    "methods/gate",
+]
+
+[workspace.dependencies]
+risc0-zkvm = { version = "3.1.0", default-features = false }
+risc0-build = "3.0.7"
+serde = { version = "1.0", default-features = false, features = ["alloc", "derive"] }
+serde_json = { version = "1.0", default-features = false, features = ["alloc"] }
+sha2 = { version = "0.10", default-features = false }
+hex = { version = "0.4", default-features = false, features = ["alloc"] }
+clap = { version = "4.5", features = ["derive"] }
+bincode = "1.3"
