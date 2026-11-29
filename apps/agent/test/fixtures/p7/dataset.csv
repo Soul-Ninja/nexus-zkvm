@@ -1,0 +1,6 @@
+block_number,pool_buy,pool_sell,gap_bps,fee_sum_bps,log10_liquidity_buy,log10_liquidity_sell,blocks_since_last_swap_buy,blocks_since_last_swap_sell,abs_tick_change_20,burst_count_200,log10_base_fee,best_size,profit_raw,gas_usdc_raw,net_raw,y
+100,sushi_500,uni_500,30,10,17.0,18.0,1,2,10,0,7.3,2500000000,5000000,50000,4950000,1
+101,sushi_500,uni_500,40,10,17.0,18.0,1,2,10,0,7.3,5000000000,10000000,100000,9900000,1
+102,sushi_500,uni_500,50,10,17.0,18.0,1,2,10,0,7.3,10000000000,20000001,100000,19900001,1
+103,uni_100,sushi_500,20,6,16.5,17.0,0,5,3,0,7.3,1000000000,1200000,50000,1150000,1
+104,uni_100,sushi_500,15,6,16.5,17.0,0,5,0,0,7.3,1000000000,-500000,50000,-550000,0

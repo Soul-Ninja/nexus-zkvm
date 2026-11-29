@@ -14,6 +14,7 @@ function parseArgs(args: string[]): {
   csv?: string;
   blocks?: bigint[];
   out?: string;
+  limit?: number;
 } {
   const command = args[0] || "help";
   let subcommand: string | undefined;
@@ -27,9 +28,10 @@ function parseArgs(args: string[]): {
   let csv: string | undefined;
   let blocks: bigint[] | undefined;
   let out: string | undefined;
+  let limit: number | undefined;
 
   let startIdx = 1;
-  if ((command === "dataset" || command === "zk") && args.length > 1) {
+  if ((command === "dataset" || command === "zk" || command === "backtest" || command === "report") && args.length > 1) {
     subcommand = args[1];
     startIdx = 2;
   }
@@ -60,14 +62,16 @@ function parseArgs(args: string[]): {
         .map((s) => BigInt(s));
     } else if (args[i] === "--out" && i + 1 < args.length) {
       out = args[++i];
+    } else if (args[i] === "--limit" && i + 1 < args.length) {
+      limit = parseInt(args[++i], 10);
     }
   }
 
-  return { command, subcommand, block, head, policy, db, from, to, chunkSize, csv, blocks, out };
+  return { command, subcommand, block, head, policy, db, from, to, chunkSize, csv, blocks, out, limit };
 }
 
 async function main() {
-  const { command, subcommand, block, head, policy, db, from, to, chunkSize, csv, blocks, out } = parseArgs(process.argv.slice(2));
+  const { command, subcommand, block, head, policy, db, from, to, chunkSize, csv, blocks, out, limit } = parseArgs(process.argv.slice(2));
 
   if (command === "decide") {
     if (block === undefined) {
@@ -160,8 +164,55 @@ async function main() {
       console.error("Unknown zk subcommand. Usage: zk export-batch [--blocks <list>]");
       process.exit(1);
     }
+  } else if (command === "backtest") {
+    const { runBacktest, checkDeterminism } = await import("./backtest.ts");
+    if (subcommand === "run") {
+      const summary = await runBacktest({
+        csvPath: csv,
+        dbPath: db,
+        limit
+      });
+      console.log("=== Backtest Run Summary ===");
+      console.log(`Total Blocks: ${summary.totalBlocks}`);
+      console.log(`Processed Now: ${summary.processedNow} | Skipped Existing: ${summary.skippedExisting}`);
+      console.log(`Remaining Blocks: ${summary.remainingBlocks} | Stopped by TimeBox: ${summary.stoppedByTimeBox}`);
+      console.log(`RPC Errors Retried: ${summary.rpcErrorsRetried} | Remaining RPC Errors: ${summary.rpcErrorsRemaining.length}`);
+      console.log(`Total Wall Time: ${summary.totalWallMs} ms`);
+      console.log(`DB: ${summary.dbPath}`);
+    } else if (subcommand === "check") {
+      const res = await checkDeterminism({ dbPath: db, blocks });
+      console.log("=== Backtest Determinism Check ===");
+      console.log(`Checked: ${res.checked} | Matched: ${res.matched} | Mismatches: ${res.mismatches.length}`);
+      for (const m of res.mismatches) {
+        console.error(`MISMATCH block=${m.block_number} field=${m.field} expected=${m.expected} actual=${m.actual}`);
+      }
+      if (res.mismatches.length > 0) {
+        process.exit(1);
+      }
+    } else {
+      console.error("Unknown backtest subcommand. Usage: backtest <run|check>");
+      process.exit(1);
+    }
+  } else if (command === "report") {
+    const { buildReport } = await import("./report.ts");
+    if (subcommand === "build") {
+      const res = buildReport({
+        dbPath: db,
+        csvPath: csv,
+        outDir: out
+      });
+      console.log("=== Report Build Complete ===");
+      console.log(`Blocks: ${res.report.block_count} / ${res.report.candidate_count}`);
+      console.log(`ELIGIBLE: ${res.report.verdict_counts.ELIGIBLE} | REJECTED: ${res.report.verdict_counts.REJECTED}`);
+      console.log(`Total Net Raw: ${res.report.net_raw_stats.total}`);
+      console.log(`JSON: ${res.jsonPath}`);
+      console.log(`HTML: ${res.htmlPath}`);
+    } else {
+      console.error("Unknown report subcommand. Usage: report build [--db <path>] [--out <dir>]");
+      process.exit(1);
+    }
   } else {
-    console.log("Usage: node src/cli.ts <decide|show|dataset build|dataset crosscheck|zk export-batch>");
+    console.log("Usage: node src/cli.ts <decide|show|dataset build|dataset crosscheck|zk export-batch|backtest run|backtest check|report build>");
   }
   process.exit(0);
 }
