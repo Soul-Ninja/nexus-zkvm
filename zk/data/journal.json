@@ -1,0 +1,19 @@
+{
+  "batch_root": "0xbf9d2c0e363de39c2878202305d94a10937da3b1ca79f999965daa5495707c17",
+  "eligible_count": 6,
+  "gate_version": "p6-gate-1",
+  "image_id": "df5601e68f3eafd1cc4df892b822c260e455f98cb4bb8ad7ad56f508602de93a",
+  "policy_commitment": "0x7cefdb64ced76e1a5258af7bcaa0884a1c66b05a44e0a34180260e4572f818f1",
+  "policy_version": "p4-sim-1",
+  "rejected_counts": [
+    [
+      "BELOW_MIN_PROFIT",
+      2
+    ],
+    [
+      "NO_GAP",
+      12
+    ]
+  ],
+  "total_records": 20
+}

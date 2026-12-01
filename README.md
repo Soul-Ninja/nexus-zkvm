@@ -1,63 +1,122 @@
 # Nexus-ZKVM
 
-A simulate-only research and demonstration system on Arbitrum One that pairs a deterministic, local-fork arbitrage decision pipeline with a RISC Zero zero-knowledge proof of risk-policy compliance and an offline backtest report.
+[![CI](https://github.com/Soul-Ninja/nexus-zkvm/actions/workflows/ci.yml/badge.svg)](https://github.com/Soul-Ninja/nexus-zkvm/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Architecture
+**A DeFi trading agent that proves, with a zero-knowledge proof, that every decision it made followed its risk policy, without revealing the policy.**
 
-- **`apps/indexer/`** — Read-only Arbitrum One Aave V3 borrower indexer and health-factor snapshotter.
-- **`contracts/`** — Fork-tested Foundry smart contracts (`FlashLiquidator` for Aave V3 liquidations, `TwoPoolArb` for Uniswap V3 / SushiSwap V3 WETH/USDC arbitrage); nothing is deployed to any live network.
-- **`apps/agent/`** — Simulate-only decision pipeline (`pipeline.ts`, `policy.ts`, `sim.ts` with an in-process loopback RPC relay), dataset builder (`dataset.ts`), backtest replay (`backtest.ts`), and offline report generator (`report.ts`).
-- **`ml/`** — Offline candidate dataset (`ml/data/dataset.csv`, 278 rows across blocks `515,946,220`–`521,801,955`) and ML evaluation (9 positives found — below the 100-positive threshold, so rule baseline retained).
-- **`zk/`** — RISC Zero workspace (`zk/core`, `zk/methods`, `zk/host`, `zk/tests`) proving that every decision in a committed batch obeys the deterministic risk gate under a salted policy commitment.
-- **`reports/generated/p7/`** — Offline backtest output (`backtest.json` and self-contained `index.html`, git-ignored).
+It finds arbitrage and liquidation opportunities on Arbitrum One and simulates each trade on a local fork of the chain. A deterministic risk gate approves or rejects each one. A [RISC Zero](https://risczero.com) zkVM proof then shows that every recorded decision obeyed a committed, salted policy. The system is **simulate-only**: it never signs or sends a real transaction.
 
-## Backtest Results (2026-11-29)
+![Backtest report](assets/report.png)
 
-Replayed across all 278 candidate blocks from `ml/data/dataset.csv` (`515,946,220`–`521,801,955`) using:
+## Highlights
 
-```bash
-cd apps/agent
-node src/cli.ts backtest run --db data/backtest.sqlite
-node src/cli.ts backtest check --db data/backtest.sqlite
-env -u ARBITRUM_RPC_URL node src/cli.ts report build --db data/backtest.sqlite
+| | |
+|---|---|
+| **Backtest** | 278 historical candidate blocks replayed through the pipeline: 6 trades approved, **73.33 USDC simulated net profit**, re-runs identical (10/10 determinism check) |
+| **Zero-knowledge proof** | 20-decision batch proven locally on CPU in ~15 min at 9.2 GB peak RAM; verification rejects any changed, flipped or dropped record |
+| **Smart contracts** | Flash-loan liquidator (Aave V3) and two-pool arbitrage (Uniswap V3 / SushiSwap V3), tested on forks pinned to real Arbitrum blocks; AI-assisted audit found 0 findings, 7 low leads |
+| **Honest ML** | A time-split evaluation found only 9 profitable examples, too few to train on, so the rule-based baseline was kept instead of shipping an overfit model |
+| **Money handling** | All amounts are integers (raw token units); no floating point in any decision or report figure |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Arbitrum One<br/>archive RPC] -->|read-only| B[Candidate scan<br/>pool prices & gaps]
+    B --> C[Local fork simulation<br/>Anvil + TwoPoolArb]
+    C --> D{Deterministic<br/>risk gate}
+    D -->|ELIGIBLE / REJECTED| E[(Decision records<br/>SQLite)]
+    E --> F[RISC Zero guest<br/>re-checks every decision]
+    P[Policy + secret salt] -. private .-> F
+    F --> G[Receipt<br/>public: C, R, counts]
+    E --> H[Backtest report<br/>static HTML]
+    G --> H
 ```
 
-The candidate list (`ml/data/dataset.csv`) and the project's planning documents are not published in this repository, so the replay cannot be re-run from a clone alone.
+1. **Detect.** For each block, read Uniswap and SushiSwap WETH/USDC pool prices and measure the gap.
+2. **Simulate.** Fork the chain at that block with Anvil, find the most profitable trade size, and run the real `TwoPoolArb` contract.
+3. **Decide.** A deterministic gate checks staleness, allowlists, trade size, gas and minimum net profit after gas. Every decision is recorded with a reason.
+4. **Prove.** A Rust guest program re-runs the same gate on every recorded decision inside the zkVM. The proof's public output is the policy commitment **C** = SHA-256(policy ‖ salt), the Merkle root **R** of the records, and summary counts. The policy values and the salt stay private inputs.
+5. **Report.** A replay of all candidate blocks feeds one self-contained HTML report (inline SVG charts, no external requests).
 
-Key numbers from `reports/generated/p7/backtest.json` (amounts in raw 6-decimal USDC integers):
+## Tech stack
 
-- **Blocks replayed:** `278 / 278`
+| Area | Tools |
+|---|---|
+| Smart contracts | Solidity 0.8.28, Foundry (forge, anvil), fork tests at pinned blocks |
+| Agent and backtest | TypeScript on Node.js 24 (`node:sqlite`, `node:test`), viem |
+| Zero-knowledge | Rust, RISC Zero zkVM 3.1.0 (local CPU proving) |
+| ML evaluation | Python (time-split evaluation, leakage checks) |
+| Chain | Arbitrum One: Aave V3, Uniswap V3, SushiSwap V3 |
+
+## Repository layout
+
+```
+contracts/      Foundry project: FlashLiquidator, TwoPoolArb, fork tests
+apps/indexer/   Read-only Aave V3 borrower indexer
+apps/agent/     Decision pipeline, risk gate, backtest replay, report builder
+ml/             Candidate dataset and ML-vs-baseline evaluation
+zk/             RISC Zero workspace: core gate, guest, host prover/verifier, tests
+assets/         README images
+```
+
+## Results
+
+All figures come from `reports/generated/p7/backtest.json` (amounts in raw 6-decimal USDC). The candidate list is published in [`ml/data/dataset.csv`](ml/data/dataset.csv).
+
+- **Blocks replayed:** `278 / 278` (blocks `515,946,220`–`521,801,955`)
 - **Pipeline pair coverage (`uni_500`/`sushi_500`):** `236` in coverage, `42` out of coverage (including 3 dataset positives on other pool pairs: blocks `516267983`, `521208670`, `521208672`)
-- **Verdicts:** `6 ELIGIBLE`, `272 REJECTED` (`NO_PROFITABLE_SIZE`: 184, `BELOW_MIN_PROFIT`: 54, `NO_GAP`: 33, `SIM_ERROR`: 1 — block `521208682`, a local Anvil simulation failure, not retried)
-- **Simulated Net USDC (`ELIGIBLE` rows, `sim_profit_raw - gas_cost_usdc_raw`):**
-  - Total: `73326583` (`73.326583 USDC`)
-  - Mean (integer division): `12221097` (`12.221097 USDC`)
-  - Min: `1372817` (`1.372817 USDC`) | Max: `59450672` (`59.450672 USDC`)
-- **2×2 Comparison vs Dataset (`y = 1` vs `ELIGIBLE`):** `6` true positives, `3` out-of-coverage dataset positives (`REJECTED`), `0` false positives, `269` true negatives
-- **Determinism check (`backtest check`):** `10 / 10` identical across `verdict`, `reason`, `size_raw`, `sim_profit_raw`, `gas_cost_usdc_raw`, and `block_hash`
-- **Simulation latency:** Overall median `39,654 ms` (p95 `48,341 ms`); Anvil used (245 blocks): median `40,025 ms` (p95 `48,450 ms`); Pre-filter only (33 blocks): median `504 ms` (p95 `942 ms`)
+- **Verdicts:** `6 ELIGIBLE`, `272 REJECTED` (`NO_PROFITABLE_SIZE`: 184, `BELOW_MIN_PROFIT`: 54, `NO_GAP`: 33, `SIM_ERROR`: 1, block `521208682`, a local Anvil simulation failure, not retried)
+- **Simulated net USDC (`ELIGIBLE` rows, `sim_profit_raw - gas_cost_usdc_raw`):** total `73.326583`, mean `12.221097`, min `1.372817`, max `59.450672`
+- **Against the dataset labels:** `6` true positives, `3` positives on pool pairs the pipeline does not evaluate, `0` false positives, `269` true negatives
+- **Determinism:** `10 / 10` re-runs identical across verdict, reason, size, profit, gas and block hash
+- **Simulation latency:** median `39.7 s` per block (p95 `48.3 s`), almost all of it Anvil fork start-up; blocks rejected before simulation take ~`0.5 s`
 
-## ZK Proof of Policy Compliance
+### The proof
 
-A RISC Zero guest (`zk/methods/gate`) proves that every decision in batch **R** (a binary SHA-256 Merkle root over canonical records) agrees with the deterministic risk gate applied under a policy whose salted SHA-256 commitment is **C**, and that every `ELIGIBLE` decision satisfies every policy threshold.
+| Public output | Value |
+|---|---|
+| Image ID | `df5601e68f3eafd1cc4df892b822c260e455f98cb4bb8ad7ad56f508602de93a` |
+| Policy commitment **C** | `0x7cefdb64ced76e1a5258af7bcaa0884a1c66b05a44e0a34180260e4572f818f1` |
+| Batch Merkle root **R** | `0xbf9d2c0e363de39c2878202305d94a10937da3b1ca79f999965daa5495707c17` |
+| Batch | 20 records: 6 ELIGIBLE, 12 `NO_GAP`, 2 `BELOW_MIN_PROFIT`; gate `p6-gate-1`, policy `p4-sim-1` |
+| Proving cost | 15 min 18 s wall clock, 9.17 GB peak RSS, 563,524-byte receipt (real proof, `RISC0_DEV_MODE=0`) |
 
-- **Image ID:** `df5601e68f3eafd1cc4df892b822c260e455f98cb4bb8ad7ad56f508602de93a`
-- **Policy Commitment (`C`):** `0x7cefdb64ced76e1a5258af7bcaa0884a1c66b05a44e0a34180260e4572f818f1`
-- **Batch Merkle Root (`R`):** `0xbf9d2c0e363de39c2878202305d94a10937da3b1ca79f999965daa5495707c17`
-- **Batch summary:** `20` records (`6 ELIGIBLE`, `14 REJECTED`: `NO_GAP`: 12, `BELOW_MIN_PROFIT`: 2), Gate `p6-gate-1`, Policy `p4-sim-1`
-- **Local proving:** `15m 18.42s` wall clock, `9,611,152 KB` (~9.17 GB) peak RSS, `563,524 byte` receipt (`RISC0_DEV_MODE=0`)
+The receipt is committed at [`zk/data/receipt.bin`](zk/data/receipt.bin), so you can check it yourself (see below). Tests show that flipping a verdict, lowering a profit, malformed numbers, a wrong policy, a dropped record and a wrong image ID all fail verification.
 
-To verify a local receipt against the expected image ID and commitments:
+## Getting started
+
+**Prerequisites:** Node.js 24+, [Foundry](https://getfoundry.sh), Rust with the [RISC Zero toolchain](https://dev.risczero.com/api/zkvm/install) (`rzup`, version 3.1.0). Re-running the replay also needs an Arbitrum One archive RPC endpoint in the `ARBITRUM_RPC_URL` environment variable.
 
 ```bash
-cd zk
-cargo run --release -p host -- verify \
+# 1. Agent unit tests (offline; D3/D6 additionally need ARBITRUM_RPC_URL)
+cd apps/agent && npm ci && npm test
+
+# 2. ZK tests (builds the guest; uses a fixed test salt)
+cd zk && RISC0_DEV_MODE=0 cargo test --release -p zk-tests
+
+# 3. Verify the committed proof receipt
+cd zk && cargo run --release -p host -- verify \
   --expected-image-id df5601e68f3eafd1cc4df892b822c260e455f98cb4bb8ad7ad56f508602de93a \
   --expected-c 0x7cefdb64ced76e1a5258af7bcaa0884a1c66b05a44e0a34180260e4572f818f1 \
   --expected-r 0xbf9d2c0e363de39c2878202305d94a10937da3b1ca79f999965daa5495707c17
+
+# 4. Replay the backtest and build the report (needs ARBITRUM_RPC_URL and anvil; ~3 h)
+cd apps/agent
+node src/cli.ts backtest run   --db data/backtest.sqlite
+node src/cli.ts backtest check --db data/backtest.sqlite
+env -u ARBITRUM_RPC_URL node src/cli.ts report build --db data/backtest.sqlite
+# open reports/generated/p7/index.html
 ```
 
-**Explicitly not proven:**
+Proving a new batch (`cargo run --release -p host -- prove`) needs about 10 GB of RAM and reads a private 32-byte salt from `~/.nexus/p6.salt`.
+
+## Limitations
+
+These lists are part of the project's acceptance criteria and are reproduced word for word. Decision IDs (`D-0xx`) and `phase-6.md` refer to the project's internal planning records, which are not published.
+
+**What the ZK proof does not prove:**
 
 1. **Input authenticity.** The record fields (prices, simulated profit, gas) are the pipeline's claims; the proof does not re-derive them from chain data.
 2. **Completeness.** A dishonest operator could leave records out of a batch. **R** only binds the records that were included.
@@ -66,22 +125,7 @@ cargo run --release -p host -- verify \
 5. **No real trades exist** (D-039). This is an audit of simulated decisions.
 6. **The `p4-sim-1` policy is public.** `apps/agent/policy/p4-sim.json` is on the public GitHub repository (commit `98797bf`). For this batch, C binds the proof to that exact policy, but its thresholds are not hidden. Hiding needs a policy that was never published (D-050).
 
-## Quickstart
-
-- **Agent unit tests** (set `ARBITRUM_RPC_URL` in your environment for RPC-backed dataset tests `D3`/`D6`; unit tests `U1`–`U9` and `T1`–`T8` run without live transactions):
-  ```bash
-  cd apps/agent && npm test
-  ```
-- **ZK test suite** (runs locally against `zk/tests/fixtures/batch.json` using a test salt):
-  ```bash
-  cd zk && RISC0_DEV_MODE=0 cargo test --release -p zk-tests
-  ```
-- **Offline report build** (requires no `ARBITRUM_RPC_URL` once `data/backtest.sqlite` exists):
-  ```bash
-  cd apps/agent && env -u ARBITRUM_RPC_URL node src/cli.ts report build --db data/backtest.sqlite
-  ```
-
-## What the results will and will not mean
+**What the backtest results will and will not mean:**
 
 1. **Simulated only.** Every profit figure is a local-fork simulation at historical state. No trade was sent, and real execution would face competition, latency and ordering the replay does not model (D-037).
 2. **One pool pair.** The Phase 4 pipeline evaluates a single fixed Uniswap/SushiSwap WETH/USDC pair. For a Phase 5 candidate on another pair, the pipeline still evaluates only its own pair at that block, so the recorded verdict says nothing about the candidate's pair. The report counts these blocks as **out of coverage**, not as misses.
@@ -90,6 +134,10 @@ cargo run --release -p host -- verify \
 5. **ML.** Phase 5 found too few positives to train a model (D-044). The report restates that result; no new ML work.
 6. **Proof scope.** The Phase 6 limitations (phase-6.md §1, items 1–6) apply, including the public `p4-sim-1` policy.
 
-## Safety Statement
+## Safety
 
-This repository operates strictly in **read-only indexing, offline analysis, and local-fork simulation** mode. No live trading is performed, no contracts are deployed to any live network, no private keys or transaction broadcasting paths are enabled, and no profit claims are made.
+This repository operates strictly in **read-only indexing, offline analysis, and local-fork simulation** mode. No live trading is performed, no contracts are deployed to any live network, no private keys or transaction broadcasting paths are enabled, and no profit claims are made. The only signing in the code uses Anvil's built-in test account against a local `127.0.0.1` fork.
+
+## License
+
+[MIT](LICENSE)

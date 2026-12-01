@@ -50,7 +50,7 @@ __pycache__/
 *.py[cod]
 .venv/
 ml/.venv/
-ml/data/
+ml/data/*
 venv/
 .pytest_cache/
 .mypy_cache/
@@ -65,7 +65,7 @@ wandb/
 # 6. Rust / ZK Development
 target/
 zk/target/
-zk/data/
+zk/data/*
 *.profraw
 *.profdata
 
@@ -116,3 +116,8 @@ AGENTS.md
 CLAUDE.md
 graphify-out/
 .graphify_*
+
+# 14. Published evidence (portfolio): candidate list and the Phase 6 proof outputs
+!ml/data/dataset.csv
+!zk/data/receipt.bin
+!zk/data/journal.json
