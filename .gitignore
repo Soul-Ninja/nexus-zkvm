@@ -3,8 +3,7 @@
 # NEXUS-ZKVM — GITIGNORE
 # ==========================================
 
-# 1. AI Coding Agents (personal skills)
-.claude/
+# 1. Personal tooling
 .agents/
 .gemini/
 
@@ -113,7 +112,6 @@ Project-Plan.txt
 # 13. Planning documents kept local until after Phase 6 (owner, 2026-11-16; clarified: present code is public)
 docs/
 AGENTS.md
-CLAUDE.md
 graphify-out/
 .graphify_*
 
