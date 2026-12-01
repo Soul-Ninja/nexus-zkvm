@@ -28,14 +28,14 @@ Key numbers from `reports/generated/p7/backtest.json` (amounts in raw 6-decimal 
 
 - **Blocks replayed:** `278 / 278`
 - **Pipeline pair coverage (`uni_500`/`sushi_500`):** `236` in coverage, `42` out of coverage (including 3 dataset positives on other pool pairs: blocks `516267983`, `521208670`, `521208672`)
-- **Verdicts:** `6 ELIGIBLE`, `272 REJECTED` (`NO_PROFITABLE_SIZE`: 184, `BELOW_MIN_PROFIT`: 54, `NO_GAP`: 33, `SIM_ERROR`: 1)
+- **Verdicts:** `6 ELIGIBLE`, `272 REJECTED` (`NO_PROFITABLE_SIZE`: 184, `BELOW_MIN_PROFIT`: 54, `NO_GAP`: 33, `SIM_ERROR`: 1 — block `521208682`, a local Anvil simulation failure, not retried)
 - **Simulated Net USDC (`ELIGIBLE` rows, `sim_profit_raw - gas_cost_usdc_raw`):**
   - Total: `73326583` (`73.326583 USDC`)
   - Mean (integer division): `12221097` (`12.221097 USDC`)
   - Min: `1372817` (`1.372817 USDC`) | Max: `59450672` (`59.450672 USDC`)
 - **2×2 Comparison vs Dataset (`y = 1` vs `ELIGIBLE`):** `6` true positives, `3` out-of-coverage dataset positives (`REJECTED`), `0` false positives, `269` true negatives
 - **Determinism check (`backtest check`):** `10 / 10` identical across `verdict`, `reason`, `size_raw`, `sim_profit_raw`, `gas_cost_usdc_raw`, and `block_hash`
-- **Simulation latency:** Overall median `39,654 ms` (p95 `48,341 ms`); Anvil used (244 blocks): median `40,039 ms` (p95 `48,450 ms`); Pre-filter only (34 blocks): median `509 ms` (p95 `1,018 ms`)
+- **Simulation latency:** Overall median `39,654 ms` (p95 `48,341 ms`); Anvil used (245 blocks): median `40,025 ms` (p95 `48,450 ms`); Pre-filter only (33 blocks): median `504 ms` (p95 `942 ms`)
 
 ## ZK Proof of Policy Compliance
 
@@ -68,7 +68,7 @@ cargo run --release -p host -- verify \
 
 ## Quickstart
 
-- **Agent unit tests** (set `ARBITRUM_RPC_URL` in your environment for RPC-backed dataset tests `D3`/`D6`; unit tests `U1`–`U9` and `T1`–`T7` run without live transactions):
+- **Agent unit tests** (set `ARBITRUM_RPC_URL` in your environment for RPC-backed dataset tests `D3`/`D6`; unit tests `U1`–`U9` and `T1`–`T8` run without live transactions):
   ```bash
   cd apps/agent && npm test
   ```

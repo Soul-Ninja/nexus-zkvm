@@ -69,9 +69,11 @@ test("T4, T5, T7: HTML escaping, self-contained output, and running report build
     );
 
     // T7: runs cleanly with ARBITRUM_RPC_URL unset
-    const { jsonPath, htmlPath } = buildReport({ dbPath, csvPath, journalPath, outDir });
+    const { jsonPath, htmlPath, report } = buildReport({ dbPath, csvPath, journalPath, outDir });
     assert.ok(fs.existsSync(jsonPath));
     assert.ok(fs.existsSync(htmlPath));
+    // Fixture journal carries the D-050 values, so the proof must show as verified.
+    assert.equal(report.phase6_proof.verified, true);
 
     const html = fs.readFileSync(htmlPath, "utf8");
 

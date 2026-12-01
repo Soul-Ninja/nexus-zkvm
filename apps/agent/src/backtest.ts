@@ -95,8 +95,7 @@ const PREFILTER_ONLY_REASONS = new Set([
   "STALE_STATE",
   "NO_GAP",
   "NOT_ALLOWED",
-  "DUPLICATE",
-  "SIM_ERROR"
+  "DUPLICATE"
 ]);
 
 /**
