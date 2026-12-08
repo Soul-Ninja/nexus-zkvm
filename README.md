@@ -5,6 +5,8 @@
 
 **A DeFi trading agent that proves, with a zero-knowledge proof, that every decision it made followed its risk policy, without revealing the policy.**
 
+**[Live demo →](https://soul-ninja.github.io/nexus-zkvm/)** the backtest report, viewable on any device.
+
 It finds arbitrage and liquidation opportunities on Arbitrum One and simulates each trade on a local fork of the chain. A deterministic risk gate approves or rejects each one. A [RISC Zero](https://risczero.com) zkVM proof then shows that every recorded decision obeyed a committed, salted policy. The system is **simulate-only**: it never signs or sends a real transaction.
 
 ![Backtest report](assets/report.png)
