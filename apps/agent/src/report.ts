@@ -398,7 +398,7 @@ export function buildReport(opts: BuildReportOptions = {}): {
       policy_version: journal.policy_version,
       verified,
       verified_note: verified
-        ? "Recorded in docs/reports/phase-6-implementation.md (host verify exit 0)"
+        ? "Matches the accepted Phase 6 proof (image ID, C and R)"
         : "journal does not match the accepted Phase 6 proof (D-050)"
     }
   };

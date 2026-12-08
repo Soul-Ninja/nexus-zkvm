@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nexus-ZKVM — Phase 7 Simulate-Only Backtest Report</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569; --border: #e2e8f0; --accent: #0f766e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    main { max-width: 920px; margin: 0 auto; padding: 28px 20px 48px; }
+    h1 { font-size: 1.65rem; margin: 0 0 6px; }
+    h2 { font-size: 1.15rem; margin: 28px 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .sub { color: var(--muted); font-size: 0.92rem; margin-bottom: 22px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .tile { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+    .tile .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .tile .val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; color: var(--ink); }
+    .tile .note { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-top: 10px; }
+    .chart { width: 100%; height: auto; display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { font-weight: 600; color: var(--muted); background: #f1f5f9; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.84rem; word-break: break-all; }
+    ol.limits { padding-left: 20px; margin: 8px 0 0; }
+    ol.limits li { margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Nexus-ZKVM — Phase 7 Simulate-Only Backtest Report</h1>
+    <div class="sub">Blocks 515946220 – 521801955 | Generated 2026-12-08T16:49:15.830Z | Arbitrum One local-fork simulation only</div>
+
+    <h2>1. Summary</h2>
+    <div class="tiles">
+      <div class="tile">
+        <div class="label">Candidates Replayed</div>
+        <div class="val">278 / 278</div>
+        <div class="note">Unique candidate blocks</div>
+      </div>
+      <div class="tile">
+        <div class="label">Pipeline Coverage</div>
+        <div class="val">236 / 278</div>
+        <div class="note">42 on other pool pairs</div>
+      </div>
+      <div class="tile">
+        <div class="label">ELIGIBLE Decisions</div>
+        <div class="val">6</div>
+        <div class="note">272 REJECTED</div>
+      </div>
+      <div class="tile">
+        <div class="label">Total Simulated Net USDC</div>
+        <div class="val">73.326583</div>
+        <div class="note">Mean 12.221097 | Min 1.372817 | Max 59.450672</div>
+      </div>
+    </div>
+
+    <h2>2. Cumulative Simulated Net USDC Over Block Number</h2>
+    <div class="card">
+      <svg viewBox="0 0 760 220" class="chart" role="img" aria-label="Cumulative simulated net USDC">
+  <rect x="0" y="0" width="760" height="220" fill="#ffffff" stroke="#e2e8f0" rx="6"/>
+  <line x1="70" y1="20" x2="70" y2="184" stroke="#cbd5e1"/>
+  <line x1="70" y1="184" x2="740" y2="184" stroke="#cbd5e1"/>
+  <text x="62" y="30" text-anchor="end" fill="#475569" font-size="11">73.326583</text>
+  <text x="62" y="184" text-anchor="end" fill="#475569" font-size="11">0.000000</text>
+  <text x="70" y="210" text-anchor="start" fill="#475569" font-size="11">515985410</text>
+  <text x="740" y="210" text-anchor="end" fill="#475569" font-size="11">521510252</text>
+  <polyline fill="none" stroke="#0f766e" stroke-width="2.5" points="70,181 492,176 500,173 703,40 703,26 740,20"/>
+  <circle cx="70" cy="181" r="4" fill="#0f766e"><title>Block 515985410: 1.459403 USDC</title></circle><circle cx="492" cy="176" r="4" fill="#0f766e"><title>Block 519466648: 3.630965 USDC</title></circle><circle cx="500" cy="173" r="4" fill="#0f766e"><title>Block 519532860: 5.003782 USDC</title></circle><circle cx="703" cy="40" r="4" fill="#0f766e"><title>Block 521208669: 64.454454 USDC</title></circle><circle cx="703" cy="26" r="4" fill="#0f766e"><title>Block 521208671: 70.861639 USDC</title></circle><circle cx="740" cy="20" r="4" fill="#0f766e"><title>Block 521510252: 73.326583 USDC</title></circle>
+</svg>
+    </div>
+
+    <h2>3. Decisions by Reason</h2>
+    <div class="card">
+      <svg viewBox="0 0 760 178" class="chart" role="img" aria-label="Decisions by reason">
+  <rect x="0" y="0" width="760" height="178" fill="#ffffff" stroke="#e2e8f0" rx="6"/>
+  <text x="160" y="30" text-anchor="end" fill="#1e293b" font-size="12">ELIGIBLE</text>
+  <rect x="170" y="18" width="17" height="18" fill="#0f766e" rx="3"/>
+  <text x="195" y="31" text-anchor="start" fill="#334155" font-size="12">6</text>
+  <text x="160" y="60" text-anchor="end" fill="#1e293b" font-size="12">NO_PROFITABLE_SIZE</text>
+  <rect x="170" y="48" width="530" height="18" fill="#475569" rx="3"/>
+  <text x="708" y="61" text-anchor="start" fill="#334155" font-size="12">184</text>
+  <text x="160" y="90" text-anchor="end" fill="#1e293b" font-size="12">BELOW_MIN_PROFIT</text>
+  <rect x="170" y="78" width="156" height="18" fill="#475569" rx="3"/>
+  <text x="334" y="91" text-anchor="start" fill="#334155" font-size="12">54</text>
+  <text x="160" y="120" text-anchor="end" fill="#1e293b" font-size="12">NO_GAP</text>
+  <rect x="170" y="108" width="95" height="18" fill="#475569" rx="3"/>
+  <text x="273" y="121" text-anchor="start" fill="#334155" font-size="12">33</text>
+  <text x="160" y="150" text-anchor="end" fill="#1e293b" font-size="12">SIM_ERROR</text>
+  <rect x="170" y="138" width="3" height="18" fill="#475569" rx="3"/>
+  <text x="181" y="151" text-anchor="start" fill="#334155" font-size="12">1</text>
+</svg>
+    </div>
+
+    <h2>4. Positives vs ELIGIBLE &amp; Coverage</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>Dataset Label \ Pipeline Verdict</th><th class="num">ELIGIBLE</th><th class="num">REJECTED</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Dataset Positive (y = 1)</td><td class="num">6</td><td class="num">3</td></tr>
+          <tr><td>Dataset Negative (y = 0)</td><td class="num">0</td><td class="num">269</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="margin:12px 0 6px;">Out-of-coverage dataset positives (pool pairs not evaluated by Phase 4 pipeline):</p>
+      <table>
+        <thead><tr><th>Block</th><th>Pool Pair</th><th class="num">Dataset Net</th></tr></thead>
+        <tbody><tr><td>516267983</td><td>uni_100-&gt;sushi_500</td><td class="num">1.046030 USDC</td></tr><tr><td>521208670</td><td>sushi_500-&gt;uni_3000</td><td class="num">10.246501 USDC</td></tr><tr><td>521208672</td><td>uni_3000-&gt;sushi_500</td><td class="num">3.614055 USDC</td></tr></tbody>
+      </table>
+      <p class="sub" style="margin:12px 0 6px;">Candidate counts by pool pair:</p>
+      <table>
+        <thead><tr><th>Pool Pair</th><th class="num">Candidates</th></tr></thead>
+        <tbody><tr><td>sushi_500-&gt;uni_500</td><td class="num">147</td></tr><tr><td>uni_500-&gt;sushi_500</td><td class="num">89</td></tr><tr><td>uni_100-&gt;uni_3000</td><td class="num">11</td></tr><tr><td>uni_100-&gt;sushi_500</td><td class="num">9</td></tr><tr><td>uni_500-&gt;uni_100</td><td class="num">8</td></tr><tr><td>sushi_500-&gt;uni_100</td><td class="num">4</td></tr><tr><td>sushi_500-&gt;uni_3000</td><td class="num">4</td></tr><tr><td>uni_3000-&gt;sushi_500</td><td class="num">3</td></tr><tr><td>uni_100-&gt;uni_500</td><td class="num">2</td></tr><tr><td>uni_500-&gt;uni_3000</td><td class="num">1</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2>5. Simulation Latency &amp; Phase 5 Result</h2>
+    <div class="card">
+      <table>
+        <thead><tr><th>Slice</th><th class="num">Blocks</th><th class="num">Median (ms)</th><th class="num">p95 (ms)</th></tr></thead>
+        <tbody>
+          <tr><td>Overall</td><td class="num">278</td><td class="num">39654</td><td class="num">48341</td></tr>
+          <tr><td>Anvil used (step 6+)</td><td class="num">245</td><td class="num">40025</td><td class="num">48450</td></tr>
+          <tr><td>Pre-filter only</td><td class="num">33</td><td class="num">504</td><td class="num">942</td></tr>
+        </tbody>
+      </table>
+      <p style="margin:12px 0 0;"><strong>Phase 5 ML:</strong> D-044: Phase 5 found 9 positive labels across 278 candidates (below 100-positive threshold); rule baseline retained, no ML model deployed.</p>
+    </div>
+
+    <h2>6. Phase 6 ZK Proof Status</h2>
+    <div class="card">
+      <table>
+        <tbody>
+          <tr><th>Image ID</th><td><code>df5601e68f3eafd1cc4df892b822c260e455f98cb4bb8ad7ad56f508602de93a</code></td></tr>
+          <tr><th>Policy Commitment (C)</th><td><code>0x7cefdb64ced76e1a5258af7bcaa0884a1c66b05a44e0a34180260e4572f818f1</code></td></tr>
+          <tr><th>Batch Merkle Root (R)</th><td><code>0xbf9d2c0e363de39c2878202305d94a10937da3b1ca79f999965daa5495707c17</code></td></tr>
+          <tr><th>Records / ELIGIBLE</th><td>20 / 6 (Gate p6-gate-1, Policy p4-sim-1)</td></tr>
+          <tr><th>Verified</th><td>true — Matches the accepted Phase 6 proof (image ID, C and R)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>7. What These Results Will and Will Not Mean</h2>
+    <div class="card">
+      <ol class="limits">
+      <li><strong>Simulated only.</strong> Every profit figure is a local-fork simulation at historical state. No trade was sent, and real execution would face competition, latency and ordering the replay does not model (D-037).</li>
+      <li><strong>One pool pair.</strong> The Phase 4 pipeline evaluates a single fixed Uniswap/SushiSwap WETH/USDC pair. For a Phase 5 candidate on another pair, the pipeline still evaluates only its own pair at that block, so the recorded verdict says nothing about the candidate&#39;s pair. The report counts these blocks as out of coverage, not as misses.</li>
+      <li><strong>Arbitrage only.</strong> The liquidation path (Phase 2) is fork-tested but is not part of the pipeline, so it is not in the backtest.</li>
+      <li><strong>Latency is simulation latency.</strong> Time from &quot;decide&quot; start to recorded verdict on this PC, including Anvil startup. It is not block-arrival-to-decision latency on a live node.</li>
+      <li><strong>ML.</strong> Phase 5 found too few positives to train a model (D-044). The report restates that result; no new ML work.</li>
+      <li><strong>Proof scope.</strong> The Phase 6 limitations (phase-6.md §1, items 1–6) apply, including the public p4-sim-1 policy.</li>
+      </ol>
+    </div>
+  </main>
+</body>
+</html>

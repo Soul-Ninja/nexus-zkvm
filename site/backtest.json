@@ -1,0 +1,139 @@
+{
+  "unit": "USDC_RAW_6_DECIMALS",
+  "block_range": {
+    "min": "515946220",
+    "max": "521801955"
+  },
+  "block_count": 278,
+  "candidate_count": 278,
+  "coverage": {
+    "in_coverage_count": 236,
+    "out_of_coverage_count": 42,
+    "pair_counts": {
+      "uni_100->sushi_500": 9,
+      "uni_100->uni_3000": 11,
+      "uni_500->sushi_500": 89,
+      "sushi_500->uni_500": 147,
+      "uni_500->uni_100": 8,
+      "sushi_500->uni_100": 4,
+      "uni_100->uni_500": 2,
+      "sushi_500->uni_3000": 4,
+      "uni_3000->sushi_500": 3,
+      "uni_500->uni_3000": 1
+    },
+    "out_of_coverage_positives": [
+      {
+        "block_number": "516267983",
+        "pair": "uni_100->sushi_500",
+        "net_raw": "1046030"
+      },
+      {
+        "block_number": "521208670",
+        "pair": "sushi_500->uni_3000",
+        "net_raw": "10246501"
+      },
+      {
+        "block_number": "521208672",
+        "pair": "uni_3000->sushi_500",
+        "net_raw": "3614055"
+      }
+    ]
+  },
+  "verdict_counts": {
+    "ELIGIBLE": 6,
+    "REJECTED": 272
+  },
+  "reason_counts": {
+    "NO_GAP": 33,
+    "BELOW_MIN_PROFIT": 54,
+    "NO_PROFITABLE_SIZE": 184,
+    "SIM_ERROR": 1
+  },
+  "eligible_rows": [
+    {
+      "block_number": "515985410",
+      "size_raw": "2500000000",
+      "sim_profit_raw": "1487200",
+      "gas_cost_usdc_raw": "27797",
+      "net_raw": "1459403"
+    },
+    {
+      "block_number": "519466648",
+      "size_raw": "2500000000",
+      "sim_profit_raw": "2199966",
+      "gas_cost_usdc_raw": "28404",
+      "net_raw": "2171562"
+    },
+    {
+      "block_number": "519532860",
+      "size_raw": "1000000000",
+      "sim_profit_raw": "1394045",
+      "gas_cost_usdc_raw": "21228",
+      "net_raw": "1372817"
+    },
+    {
+      "block_number": "521208669",
+      "size_raw": "10000000000",
+      "sim_profit_raw": "59503988",
+      "gas_cost_usdc_raw": "53316",
+      "net_raw": "59450672"
+    },
+    {
+      "block_number": "521208671",
+      "size_raw": "2500000000",
+      "sim_profit_raw": "6435584",
+      "gas_cost_usdc_raw": "28399",
+      "net_raw": "6407185"
+    },
+    {
+      "block_number": "521510252",
+      "size_raw": "2500000000",
+      "sim_profit_raw": "2489725",
+      "gas_cost_usdc_raw": "24781",
+      "net_raw": "2464944"
+    }
+  ],
+  "net_raw_stats": {
+    "total": "73326583",
+    "mean": "12221097",
+    "mean_note": "integer division (total / eligible_count)",
+    "min": "1372817",
+    "max": "59450672"
+  },
+  "positives_vs_eligible_2x2": {
+    "dataset_pos_pipeline_eligible": 6,
+    "dataset_pos_pipeline_rejected": 3,
+    "dataset_neg_pipeline_eligible": 0,
+    "dataset_neg_pipeline_rejected": 269
+  },
+  "latency": {
+    "overall": {
+      "count": 278,
+      "median_ms": 39654,
+      "p95_ms": 48341
+    },
+    "anvil_used": {
+      "count": 245,
+      "median_ms": 40025,
+      "p95_ms": 48450
+    },
+    "prefilter_only": {
+      "count": 33,
+      "median_ms": 504,
+      "p95_ms": 942
+    }
+  },
+  "generated_at": "2026-12-08T16:49:15.830Z",
+  "phase5_result": "D-044: Phase 5 found 9 positive labels across 278 candidates (below 100-positive threshold); rule baseline retained, no ML model deployed.",
+  "phase6_proof": {
+    "image_id": "df5601e68f3eafd1cc4df892b822c260e455f98cb4bb8ad7ad56f508602de93a",
+    "policy_commitment": "0x7cefdb64ced76e1a5258af7bcaa0884a1c66b05a44e0a34180260e4572f818f1",
+    "batch_root": "0xbf9d2c0e363de39c2878202305d94a10937da3b1ca79f999965daa5495707c17",
+    "total_records": 20,
+    "eligible_count": 6,
+    "gate_version": "p6-gate-1",
+    "policy_version": "p4-sim-1",
+    "verified": true,
+    "verified_note": "Matches the accepted Phase 6 proof (image ID, C and R)"
+  }
+}
